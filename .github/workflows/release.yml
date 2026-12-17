@@ -46,6 +46,9 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "is_prerelease=$is_prerelease" >> "$GITHUB_OUTPUT"
 
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
       - uses: actions/checkout@v5
         with:
           ref: ${{ steps.context.outputs.tag }}
@@ -150,6 +153,9 @@ jobs:
       SCCACHE_GHA_ENABLED: "true"
 
     steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
       - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare.outputs.tag }}
@@ -557,6 +563,9 @@ jobs:
       SCCACHE_GHA_ENABLED: "true"
 
     steps:
+      - name: Configure Git for SHA-256 repositories
+        run: git config --global init.defaultObjectFormat sha256
+
       - uses: actions/checkout@v5
         with:
           ref: ${{ needs.prepare.outputs.tag }}
