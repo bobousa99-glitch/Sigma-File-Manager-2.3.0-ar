@@ -1,3 +1,31 @@
+## ملخص باللغة العربية
+
+يضيف هذا التحديث الترجمة الكاملة للغة العربية (`ar`) إلى Sigma File Manager 2.3.0 ويصلح تغيير حجم RTL:
+
+- تمت إضافة `src/localization/messages/ar.json` (1141 مفتاحًا، نفس بنية `de.json`).
+- تمت إضافة سجل التغيير باللغة العربية على `public/changelog/ar/changelog.md`.
+- اللغة العربية المسجلة في `src/localization/data.ts` (بما في ذلك RTL و`isHumanReviewed: true` وتعيينات لغة التاريخ/الرقم).
+- تمت إضافة قواعد الجمع العربية في `src/localization/plural-rules.ts`.
+- تم تحميل لغة dayjs العربية في `src/utils/date-time.ts`.
+- تم تغليف جذر التطبيق في reka-ui `ConfigProvider :dir="textDirection"` في `src/app.vue`، بحيث ترث العناصر الأولية لـ reka-ui RTL بدلاً من فرض اتجاه LTR. يعمل هذا على إصلاح تغيير الحجم الأفقي المقلوب في قوائم الملفات والأعمدة ولوحة المعلومات والعرض المقسم.
+- تمت إضافة `src/__tests__/app-text-direction.test.ts` للتحقق من انتشار RTL/LTR إلى عناصر reka-ui الأولية.
+
+لم يتم تغيير أي تبعيات أو لغات أخرى. جميع ملفات الاختبار البالغ عددها 203 / 1500 اختبار، وفحص النوع، والفحص، واجتياز بناء الإنتاج. يحتوي الأرشيف على ملفات مصدر فقط (لا توجد أدلة `node_modules` أو `dist` أو Rust `target`).
+
+## English summary
+
+This update adds full Arabic (`ar`) localization to Sigma File Manager 2.3.0 and fixes RTL resizing:
+
+- Added `src/localization/messages/ar.json` (1141 keys, same structure as `de.json`).
+- Added Arabic changelog at `public/changelog/ar/changelog.md`.
+- Registered Arabic in `src/localization/data.ts` (including RTL, `isHumanReviewed: true`, and date/number locale mappings).
+- Added Arabic plural rules in `src/localization/plural-rules.ts`.
+- Loaded the Arabic dayjs locale in `src/utils/date-time.ts`.
+- Wrapped the app root in reka-ui `ConfigProvider :dir="textDirection"` in `src/app.vue`, so reka-ui primitives inherit RTL instead of forcing LTR. This fixes inverted horizontal resizing in file lists, columns, the info panel, and split view.
+- Added `src/__tests__/app-text-direction.test.ts` to verify RTL/LTR propagation to reka-ui primitives.
+
+No dependencies or other locales were changed. All 203 test files / 1500 tests, type checking, linting, and the production build pass. The archive contains source files only (no `node_modules`, `dist`, or Rust `target` directories).
+
 ##  ⚡Latest news
 
 - v2 moved from beta to stable stage
