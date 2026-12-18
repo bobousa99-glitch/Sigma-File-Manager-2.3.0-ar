@@ -1,0 +1,122 @@
+name: Publish release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing draft release tag (for example v2.3.0)
+        required: true
+        type: string
+      build_run_id:
+        description: Actions run ID that contains the unsigned Windows build artifacts
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  publish:
+    name: Attach Windows packages and publish
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag }}
+      BUILD_RUN_ID: ${{ inputs.build_run_id }}
+    steps:
+      - name: Confirm the release is a draft
+        shell: bash
+        run: |
+          if [[ "$TAG" != v* ]]; then
+            echo "::error::Release tag must start with v"
+            exit 1
+          fi
+          is_draft="$(gh release view "$TAG" --json isDraft --jq '.isDraft')"
+          if [[ "$is_draft" != "true" ]]; then
+            echo "::error::Release $TAG is not a draft"
+            exit 1
+          fi
+
+      - name: Download unsigned Windows installer
+        uses: actions/download-artifact@v7
+        with:
+          name: unsigned-windows-setup
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.build_run_id }}
+          path: windows-setup
+
+      - name: Download unsigned Windows portable executable
+        uses: actions/download-artifact@v7
+        with:
+          name: unsigned-windows-portable
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ inputs.build_run_id }}
+          path: windows-portable
+
+      - name: Package portable executable
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          mkdir -p "portable-package/Sigma File Manager"
+          cp "windows-portable/Sigma-File-Manager-${version}-windows-portable.exe" \
+            "portable-package/Sigma File Manager/Sigma File Manager.exe"
+          (
+            cd portable-package
+            zip -qr "../Sigma-File-Manager-${version}-windows-portable-unsigned.zip" "Sigma File Manager"
+          )
+          cp "windows-setup/Sigma-File-Manager-${version}-windows-setup.exe" \
+            "Sigma-File-Manager-${version}-windows-setup-unsigned.exe"
+
+      - name: Upload Windows packages
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          gh release upload "$TAG" \
+            "Sigma-File-Manager-${version}-windows-setup-unsigned.exe" \
+            "Sigma-File-Manager-${version}-windows-portable-unsigned.zip" \
+            --clobber
+
+      - name: Publish with release notes and download links
+        shell: bash
+        run: |
+          version="${TAG#v}"
+          base_url="https://github.com/${GH_REPO}/releases/download/${TAG}"
+          notes_file="$(mktemp)"
+          cat > "$notes_file" <<EOF
+          # Sigma File Manager ${version}
+
+          Sigma File Manager is a modern file manager for Windows and Linux. Version ${version} adds a resizable navigation tree, per-folder view options, undo for file operations, redesigned tabs and dashboard, faster folder-size calculations, and stricter extension security. This build also includes Arabic right-to-left support and Arabic interface translations.
+
+          ## Downloads
+
+          - [Windows installer (unsigned)](${base_url}/Sigma-File-Manager-${version}-windows-setup-unsigned.exe)
+          - [Windows portable ZIP (unsigned)](${base_url}/Sigma-File-Manager-${version}-windows-portable-unsigned.zip)
+          - [Linux AppImage (x86_64)](${base_url}/Sigma-File-Manager-${version}-linux.AppImage)
+          - [Linux Debian/Ubuntu package (x86_64)](${base_url}/Sigma-File-Manager-${version}-linux.deb)
+          - [Linux standalone binary (x86_64)](${base_url}/Sigma-File-Manager-${version}-linux-binary)
+          - [Linux Chromium AppImage (experimental, x86_64)](${base_url}/Sigma-File-Manager-${version}-linux.chromium-x86_64.AppImage)
+
+          Windows builds are unsigned in this repository; Windows may display a SmartScreen warning. The experimental Chromium AppImage requires X11 or XWayland. Flatpak and macOS packages are not available in this release.
+
+          ## العربية
+
+          يتضمن هذا الإصدار مدير ملفات حديثًا لأنظمة Windows وLinux، مع شجرة تنقل قابلة لتغيير الحجم، وخيارات عرض مستقلة للمجلدات، والتراجع عن بعض عمليات الملفات، وتصميم محدّث لعلامات التبويب ولوحة المعلومات، وتحسينات للأداء وأمان الإضافات. كما يتضمن دعم العربية واتجاه RTL.
+
+          ### التنزيلات
+
+          - [مثبّت Windows (غير موقّع)](${base_url}/Sigma-File-Manager-${version}-windows-setup-unsigned.exe)
+          - [نسخة Windows المحمولة ZIP (غير موقّعة)](${base_url}/Sigma-File-Manager-${version}-windows-portable-unsigned.zip)
+          - [Linux AppImage (x86_64)](${base_url}/Sigma-File-Manager-${version}-linux.AppImage)
+          - [حزمة Debian/Ubuntu لنظام Linux (x86_64)](${base_url}/Sigma-File-Manager-${version}-linux.deb)
+          - [ملف Linux التنفيذي المستقل (x86_64)](${base_url}/Sigma-File-Manager-${version}-linux-binary)
+          - [Linux Chromium AppImage تجريبي (x86_64)](${base_url}/Sigma-File-Manager-${version}-linux.chromium-x86_64.AppImage)
+
+          ملفات Windows غير موقّعة في هذا المستودع، وقد يعرض Windows تحذير SmartScreen. تتطلب نسخة Chromium التجريبية X11 أو XWayland. لا تتوفر حزم Flatpak أو macOS لهذا الإصدار.
+
+          Arabic translation is machine-assisted and has not had independent linguistic review.
+          EOF
+          gh release edit "$TAG" --notes-file "$notes_file" --draft=false
